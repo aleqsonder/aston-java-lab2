@@ -18,7 +18,7 @@ public class User {
 	@NotBlank(message = "email required")
 	@Email(message = "email incorrect")
 	@Size(max = 128, message = "email too long")
-	@Column(nullable = false, unique = true)
+	@Column(nullable = false, unique = true, length = 128)
 	private String email;
 
 	@Column
@@ -51,4 +51,15 @@ public class User {
 	public void setAge(Integer age) { this.age = age; }
 
 	public OffsetDateTime getCreatedAt() { return createdAt; }
+
+	@Override
+	public String toString() {
+		return "User{" +
+			"id=" + id +
+			", name='" + name + '\'' +
+			", email='" + email + '\'' +
+			", age=" + age +
+			", createdAt=" + createdAt +
+			'}';
+	}
 }
