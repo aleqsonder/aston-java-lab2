@@ -22,8 +22,12 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Map;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 public final class Application {
+	private static final Logger LOG = Logger.getLogger(Application.class.getName());
+
 	private final Map<String, String> environment;
 	private final InputStream in;
 	private final PrintStream out;
@@ -37,6 +41,7 @@ public final class Application {
 	}
 
 	public int run(String[] args) {
+		LOG.info("Запуск приложения");
 		final boolean allowDefaultCredentials = args.length > 0 && "--default-creds".equals(args[0]);
 		final String[] remaining = allowDefaultCredentials
 			? Arrays.copyOfRange(args, 1, args.length)
@@ -47,10 +52,15 @@ public final class Application {
 			credentials = CredentialsResolver.resolve(environment, allowDefaultCredentials);
 		} catch (IllegalArgumentException e) {
 			err.println("Ошибка запуска: " + e.getMessage());
+			LOG.log(Level.FINE, "Проверка переменных окружения завершилась ошибкой", e);
 			return 1;
 		}
-		credentials.warnings().forEach(warning -> err.println("Предупреждение: " + warning));
+		credentials.warnings().forEach(warning -> {
+			err.println("Предупреждение: " + warning);
+			LOG.info(() -> "Используется значение по умолчанию: " + warning);
+		});
 
+		final int exitCode;
 		try (SessionFactoryProvider provider = new SessionFactoryProvider(credentials.overrides())) {
 			final UserService userService = new HibernateUserService(provider);
 			final CommandRegistry registry = createRegistry(userService, out);
@@ -59,11 +69,13 @@ public final class Application {
 			if (remaining.length == 0) {
 				final BufferedReader reader =
 					new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
-				return new Repl(reader, out, err, dispatcher).run();
+				exitCode = new Repl(reader, out, err, dispatcher).run();
+			} else {
+				exitCode = dispatcher.dispatch(remaining[0], Arrays.copyOfRange(remaining, 1, remaining.length));
 			}
-
-			return dispatcher.dispatch(remaining[0], Arrays.copyOfRange(remaining, 1, remaining.length));
 		}
+		LOG.info(() -> "Приложение завершено с кодом " + exitCode);
+		return exitCode;
 	}
 
 	static CommandRegistry createRegistry(UserService userService, PrintStream out) {

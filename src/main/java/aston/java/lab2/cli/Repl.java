@@ -6,8 +6,10 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.util.List;
+import java.util.logging.Logger;
 
 public final class Repl {
+	private static final Logger LOG = Logger.getLogger(Repl.class.getName());
 	private static final String PROMPT = "lab2> ";
 
 	private final BufferedReader in;
@@ -23,6 +25,7 @@ public final class Repl {
 	}
 
 	public int run() {
+		LOG.info("Вход в REPL");
 		while (true) {
 			out.print(PROMPT);
 			out.flush();
@@ -37,6 +40,7 @@ public final class Repl {
 
 			if (line == null) {
 				out.println();
+				LOG.info("Выход из REPL по концу ввода");
 				return 0;
 			}
 
@@ -58,6 +62,7 @@ public final class Repl {
 					err.println("Ошибка: команда " + name + " не принимает аргументов.");
 					continue;
 				}
+				LOG.info("Выход из REPL");
 				return 0;
 			}
 

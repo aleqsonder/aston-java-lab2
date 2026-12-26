@@ -8,8 +8,11 @@ import org.hibernate.SessionFactory;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Optional;
+import java.util.logging.Logger;
 
 public final class HibernateUserService implements UserService {
+	private static final Logger LOG = Logger.getLogger(HibernateUserService.class.getName());
+
 	private final SessionFactoryProvider sessionFactoryProvider;
 
 	public HibernateUserService(SessionFactoryProvider sessionFactoryProvider) {
@@ -18,6 +21,7 @@ public final class HibernateUserService implements UserService {
 
 	@Override
 	public List<User> list() {
+		LOG.fine("Чтение списка пользователей");
 		try (Session session = sessionFactory().openSession()) {
 			return session.createQuery("from User order by id", User.class)
 				.getResultList();
@@ -26,6 +30,7 @@ public final class HibernateUserService implements UserService {
 
 	@Override
 	public Optional<User> findById(long id) {
+		LOG.fine(() -> "Поиск пользователя с id=" + id);
 		try (Session session = sessionFactory().openSession()) {
 			return Optional.ofNullable(session.find(User.class, id));
 		}
@@ -33,36 +38,40 @@ public final class HibernateUserService implements UserService {
 
 	@Override
 	public User create(String name, String email, Integer age) {
-		return sessionFactory().fromTransaction(session -> {
-			final User user = new User(name, email, age);
-			session.persist(user);
+		final User user = sessionFactory().fromTransaction(session -> {
+			final User created = new User(name, email, age);
+			session.persist(created);
 			session.flush();
-			session.refresh(user);
-			return user;
+			session.refresh(created);
+			return created;
 		});
+		LOG.info(() -> "Создан пользователь с id=" + user.getId());
+		return user;
 	}
 
 	@Override
 	public User update(long id, UserChanges changes) {
-		return sessionFactory().fromTransaction(session -> {
-			final User user = session.find(User.class, id);
-			if (user == null) {
+		final User user = sessionFactory().fromTransaction(session -> {
+			final User found = session.find(User.class, id);
+			if (found == null) {
 				throw notFound(id);
 			}
 
 			if (changes.name() != null) {
-				user.setName(changes.name());
+				found.setName(changes.name());
 			}
 			if (changes.email() != null) {
-				user.setEmail(changes.email());
+				found.setEmail(changes.email());
 			}
 			if (changes.ageSpecified()) {
-				user.setAge(changes.age());
+				found.setAge(changes.age());
 			}
 
 			session.flush();
-			return user;
+			return found;
 		});
+		LOG.info(() -> "Обновлён пользователь с id=" + id);
+		return user;
 	}
 
 	@Override
@@ -74,6 +83,7 @@ public final class HibernateUserService implements UserService {
 			}
 			session.remove(user);
 		});
+		LOG.info(() -> "Удалён пользователь с id=" + id);
 	}
 
 	private SessionFactory sessionFactory() {
