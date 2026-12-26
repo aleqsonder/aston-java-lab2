@@ -1,0 +1,7 @@
+# targets
+target
+*.class
+
+# preferences
+.vscode
+*.env
