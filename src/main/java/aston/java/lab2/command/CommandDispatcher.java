@@ -1,8 +1,12 @@
 package aston.java.lab2.command;
 
+import aston.java.lab2.exception.ApplicationException;
+import aston.java.lab2.exception.CommandException;
+import aston.java.lab2.exception.InvalidUserDataException;
+import aston.java.lab2.exception.PersistenceExceptionTranslator;
+
 import java.io.PrintStream;
 import java.util.Arrays;
-import java.util.NoSuchElementException;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -38,22 +42,34 @@ public final class CommandDispatcher {
 			command.execute(args);
 			LOG.fine(() -> "Команда выполнена: " + name);
 			return 0;
-		} catch (IllegalArgumentException e) {
+		} catch (CommandException | InvalidUserDataException e) {
 			err.println("Ошибка: " + messageOf(e));
-			LOG.log(Level.FINE, "Ошибка аргументов команды " + name, e);
+			LOG.log(Level.FINE, "Ошибка в данных или аргументах команды " + name, e);
 			return 2;
-		} catch (NoSuchElementException e) {
+		} catch (ApplicationException e) {
 			err.println("Ошибка: " + messageOf(e));
-			LOG.log(Level.FINE, "Команда " + name + " не нашла данные", e);
+			LOG.log(Level.FINE, "Команда " + name + " завершилась ошибкой", e);
 			return 1;
 		} catch (RuntimeException e) {
-			err.println("Ошибка выполнения: " + messageOf(e));
-			LOG.log(Level.FINE, "Команда " + name + " завершилась ошибкой", e);
+			final RuntimeException translated = PersistenceExceptionTranslator.translate(e);
+			if (translated instanceof ApplicationException applicationException) {
+				if (applicationException instanceof CommandException
+					|| applicationException instanceof InvalidUserDataException) {
+					err.println("Ошибка: " + messageOf(applicationException));
+					LOG.log(Level.FINE, "Ошибка в данных или аргументах команды " + name, e);
+					return 2;
+				}
+				err.println("Ошибка: " + messageOf(applicationException));
+				LOG.log(Level.FINE, "Команда " + name + " завершилась ошибкой", e);
+				return 1;
+			}
+			err.println("Внутренняя ошибка приложения. Подробности записаны в журнал.");
+			LOG.log(Level.SEVERE, "Непредвиденная ошибка при выполнении команды " + name, e);
 			return 1;
 		}
 	}
 
-	private static String messageOf(RuntimeException exception) {
+	private static String messageOf(Throwable exception) {
 		final String message = exception.getMessage();
 		return message == null || message.isBlank()
 			? exception.getClass().getSimpleName()

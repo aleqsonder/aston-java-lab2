@@ -1,12 +1,12 @@
 package aston.java.lab2.command;
 
 import aston.java.lab2.cli.UserPrinter;
+import aston.java.lab2.exception.UserNotFoundException;
 import aston.java.lab2.model.User;
 import aston.java.lab2.service.UserService;
 
 import java.io.PrintStream;
 import java.util.List;
-import java.util.NoSuchElementException;
 
 public final class FindUserCommand implements Command {
 	private static final String USAGE = "Использование: find <id>";
@@ -24,7 +24,7 @@ public final class FindUserCommand implements Command {
 		CommandSupport.requireArgs(args, 1, USAGE);
 		final long id = CommandSupport.parseId(args[0], USAGE);
 		final User user = userService.findById(id)
-			.orElseThrow(() -> new NoSuchElementException("пользователь с id=" + id + " не найден"));
+			.orElseThrow(() -> new UserNotFoundException(id));
 		UserPrinter.printUsers(List.of(user), out);
 	}
 

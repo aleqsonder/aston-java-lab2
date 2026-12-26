@@ -1,5 +1,7 @@
 package aston.java.lab2.config;
 
+import aston.java.lab2.exception.ConfigurationException;
+
 import java.util.List;
 import java.util.Map;
 
@@ -19,7 +21,7 @@ public final class CredentialsResolver {
 			.toList();
 
 		if (!missing.isEmpty() && !allowDefaults) {
-			throw new IllegalArgumentException(
+			throw new ConfigurationException(
 				"не заданы переменные окружения: " + String.join(", ", missing)
 					+ ". Задайте их или запустите программу с флагом --default-creds");
 		}

@@ -1,5 +1,6 @@
 package aston.java.lab2.support;
 
+import aston.java.lab2.exception.UserNotFoundException;
 import aston.java.lab2.model.User;
 import aston.java.lab2.service.UserChanges;
 import aston.java.lab2.service.UserService;
@@ -11,10 +12,9 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.NoSuchElementException;
 import java.util.Optional;
 
-public final class FakeUserService implements UserService {
+public class FakeUserService implements UserService {
 	private final Map<Long, User> users = new LinkedHashMap<>();
 	private long nextId = 1;
 	private OffsetDateTime nextCreatedAt = OffsetDateTime.of(2026, 1, 2, 3, 4, 5, 0, ZoneOffset.UTC);
@@ -43,7 +43,7 @@ public final class FakeUserService implements UserService {
 	public User update(long id, UserChanges changes) {
 		final User user = users.get(id);
 		if (user == null) {
-			throw new NoSuchElementException("пользователь с id=" + id + " не найден");
+			throw new UserNotFoundException(id);
 		}
 		if (changes.name() != null) {
 			user.setName(changes.name());
@@ -60,7 +60,7 @@ public final class FakeUserService implements UserService {
 	@Override
 	public void delete(long id) {
 		if (users.remove(id) == null) {
-			throw new NoSuchElementException("пользователь с id=" + id + " не найден");
+			throw new UserNotFoundException(id);
 		}
 	}
 

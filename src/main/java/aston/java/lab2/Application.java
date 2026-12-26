@@ -12,6 +12,8 @@ import aston.java.lab2.command.UpdateUserCommand;
 import aston.java.lab2.config.CredentialsResolution;
 import aston.java.lab2.config.CredentialsResolver;
 import aston.java.lab2.config.SessionFactoryProvider;
+import aston.java.lab2.exception.ConfigurationException;
+import aston.java.lab2.exception.PersistenceExceptionTranslator;
 import aston.java.lab2.service.HibernateUserService;
 import aston.java.lab2.service.UserService;
 
@@ -50,7 +52,7 @@ public final class Application {
 		final CredentialsResolution credentials;
 		try {
 			credentials = CredentialsResolver.resolve(environment, allowDefaultCredentials);
-		} catch (IllegalArgumentException e) {
+		} catch (ConfigurationException e) {
 			err.println("Ошибка запуска: " + e.getMessage());
 			LOG.log(Level.FINE, "Проверка переменных окружения завершилась ошибкой", e);
 			return 1;
@@ -67,6 +69,15 @@ public final class Application {
 			final CommandDispatcher dispatcher = new CommandDispatcher(registry, err);
 
 			if (remaining.length == 0) {
+				try {
+					provider.get();
+				} catch (RuntimeException e) {
+					final RuntimeException translated = PersistenceExceptionTranslator.translate(e);
+					err.println("Ошибка запуска: " + messageOf(translated));
+					LOG.log(Level.FINE, "Не удалось инициализировать Hibernate", e);
+					LOG.info("Приложение завершено с кодом 1");
+					return 1;
+				}
 				final BufferedReader reader =
 					new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
 				exitCode = new Repl(reader, out, err, dispatcher).run();
@@ -76,6 +87,13 @@ public final class Application {
 		}
 		LOG.info(() -> "Приложение завершено с кодом " + exitCode);
 		return exitCode;
+	}
+
+	private static String messageOf(Throwable exception) {
+		final String message = exception.getMessage();
+		return message == null || message.isBlank()
+			? exception.getClass().getSimpleName()
+			: message;
 	}
 
 	static CommandRegistry createRegistry(UserService userService, PrintStream out) {

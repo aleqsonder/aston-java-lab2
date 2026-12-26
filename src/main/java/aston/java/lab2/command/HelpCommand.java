@@ -1,5 +1,7 @@
 package aston.java.lab2.command;
 
+import aston.java.lab2.exception.CommandException;
+
 import java.io.PrintStream;
 import java.util.Map;
 
@@ -17,13 +19,13 @@ public final class HelpCommand implements Command {
 	@Override
 	public void execute(String... args) {
 		if (args.length > 1) {
-			throw new IllegalArgumentException("неверное количество аргументов. " + USAGE);
+			throw new CommandException("неверное количество аргументов. " + USAGE);
 		}
 
 		if (args.length == 1) {
 			final Command command = registry.get(args[0]);
 			if (command == null) {
-				throw new IllegalArgumentException("неизвестная команда: " + args[0]);
+				throw new CommandException("неизвестная команда: " + args[0]);
 			}
 			out.println(command.help());
 			return;

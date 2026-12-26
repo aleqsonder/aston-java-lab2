@@ -2,6 +2,7 @@ package aston.java.lab2.model;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
@@ -14,15 +15,17 @@ public class User {
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
 
+	@NotBlank(message = "имя обязательно")
 	@Column(nullable = false)
 	private String name;
 
-	@NotBlank(message = "email required")
-	@Email(message = "email incorrect")
-	@Size(max = 128, message = "email too long")
+	@NotBlank(message = "email обязателен")
+	@Email(message = "некорректный email")
+	@Size(max = 128, message = "email длиннее 128 символов")
 	@Column(nullable = false, unique = true, length = 128)
 	private String email;
 
+	@Min(value = 0, message = "возраст не может быть отрицательным")
 	@Column
 	private Integer age;
 

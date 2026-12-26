@@ -1,5 +1,6 @@
 package aston.java.lab2.config;
 
+import aston.java.lab2.exception.ConfigurationException;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
@@ -35,7 +36,7 @@ class CredentialsResolverTest {
 		final Map<String, String> environment = fullEnvironment();
 		environment.remove("DB_PASSWORD");
 
-		final IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+		final ConfigurationException exception = assertThrows(ConfigurationException.class,
 			() -> CredentialsResolver.resolve(environment, false));
 
 		assertTrue(exception.getMessage().contains("DB_PASSWORD"));
@@ -48,7 +49,7 @@ class CredentialsResolverTest {
 		environment.put("DB_URL", "");
 		environment.put("DB_USER", "   ");
 
-		final IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+		final ConfigurationException exception = assertThrows(ConfigurationException.class,
 			() -> CredentialsResolver.resolve(environment, false));
 
 		assertTrue(exception.getMessage().contains("DB_URL"));

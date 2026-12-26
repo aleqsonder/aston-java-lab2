@@ -1,6 +1,7 @@
 package aston.java.lab2.command;
 
 import aston.java.lab2.cli.UserPrinter;
+import aston.java.lab2.exception.CommandException;
 import aston.java.lab2.model.User;
 import aston.java.lab2.service.UserService;
 
@@ -21,7 +22,7 @@ public final class CreateUserCommand implements Command {
 	@Override
 	public void execute(String... args) {
 		if (args.length != 2 && args.length != 3) {
-			throw new IllegalArgumentException("неверное количество аргументов. " + USAGE);
+			throw new CommandException("неверное количество аргументов. " + USAGE);
 		}
 
 		final String name = CommandSupport.requireNonBlank(args[0], "name", USAGE);

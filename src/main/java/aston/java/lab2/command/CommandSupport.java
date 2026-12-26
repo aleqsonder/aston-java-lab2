@@ -1,12 +1,14 @@
 package aston.java.lab2.command;
 
+import aston.java.lab2.exception.CommandException;
+
 final class CommandSupport {
 	private CommandSupport() {
 	}
 
 	static void requireArgs(String[] args, int expected, String usage) {
 		if (args.length != expected) {
-			throw new IllegalArgumentException("неверное количество аргументов. " + usage);
+			throw new CommandException("неверное количество аргументов. " + usage);
 		}
 	}
 
@@ -18,7 +20,7 @@ final class CommandSupport {
 			}
 			return id;
 		} catch (NumberFormatException e) {
-			throw new IllegalArgumentException("id должен быть положительным целым числом: " + value + ". " + usage);
+			throw new CommandException("id должен быть положительным целым числом: " + value + ". " + usage);
 		}
 	}
 
@@ -30,14 +32,14 @@ final class CommandSupport {
 			}
 			return age;
 		} catch (NumberFormatException e) {
-			throw new IllegalArgumentException(
+			throw new CommandException(
 				"возраст должен быть неотрицательным целым числом: " + value + ". " + usage);
 		}
 	}
 
 	static String requireNonBlank(String value, String field, String usage) {
 		if (value == null || value.isBlank()) {
-			throw new IllegalArgumentException("поле '" + field + "' не может быть пустым. " + usage);
+			throw new CommandException("поле '" + field + "' не может быть пустым. " + usage);
 		}
 		return value;
 	}
