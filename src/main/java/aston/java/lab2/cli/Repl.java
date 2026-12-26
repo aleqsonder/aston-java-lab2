@@ -1,0 +1,67 @@
+package aston.java.lab2.cli;
+
+import aston.java.lab2.command.CommandDispatcher;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.PrintStream;
+import java.util.List;
+
+public final class Repl {
+	private static final String PROMPT = "lab2> ";
+
+	private final BufferedReader in;
+	private final PrintStream out;
+	private final PrintStream err;
+	private final CommandDispatcher dispatcher;
+
+	public Repl(BufferedReader in, PrintStream out, PrintStream err, CommandDispatcher dispatcher) {
+		this.in = in;
+		this.out = out;
+		this.err = err;
+		this.dispatcher = dispatcher;
+	}
+
+	public int run() {
+		while (true) {
+			out.print(PROMPT);
+			out.flush();
+
+			final String line;
+			try {
+				line = in.readLine();
+			} catch (IOException e) {
+				err.println("Ошибка чтения ввода: " + e.getMessage());
+				return 1;
+			}
+
+			if (line == null) {
+				out.println();
+				return 0;
+			}
+
+			final List<String> tokens;
+			try {
+				tokens = CommandLineTokenizer.tokenize(line);
+			} catch (IllegalArgumentException e) {
+				err.println("Ошибка: " + e.getMessage());
+				continue;
+			}
+
+			if (tokens.isEmpty()) {
+				continue;
+			}
+
+			final String name = tokens.get(0);
+			if (name.equalsIgnoreCase("exit") || name.equalsIgnoreCase("quit")) {
+				if (tokens.size() > 1) {
+					err.println("Ошибка: команда " + name + " не принимает аргументов.");
+					continue;
+				}
+				return 0;
+			}
+
+			dispatcher.dispatch(tokens.toArray(String[]::new));
+		}
+	}
+}

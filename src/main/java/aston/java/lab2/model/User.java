@@ -1,3 +1,5 @@
+package aston.java.lab2.model;
+
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;

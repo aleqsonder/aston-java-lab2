@@ -1,0 +1,79 @@
+package aston.java.lab2;
+
+import aston.java.lab2.cli.Repl;
+import aston.java.lab2.command.CommandDispatcher;
+import aston.java.lab2.command.CommandRegistry;
+import aston.java.lab2.command.CreateUserCommand;
+import aston.java.lab2.command.DeleteUserCommand;
+import aston.java.lab2.command.FindUserCommand;
+import aston.java.lab2.command.HelpCommand;
+import aston.java.lab2.command.ListUsersCommand;
+import aston.java.lab2.command.UpdateUserCommand;
+import aston.java.lab2.config.CredentialsResolution;
+import aston.java.lab2.config.CredentialsResolver;
+import aston.java.lab2.config.SessionFactoryProvider;
+import aston.java.lab2.service.HibernateUserService;
+import aston.java.lab2.service.UserService;
+
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.Map;
+
+public final class Application {
+	private final Map<String, String> environment;
+	private final InputStream in;
+	private final PrintStream out;
+	private final PrintStream err;
+
+	public Application(Map<String, String> environment, InputStream in, PrintStream out, PrintStream err) {
+		this.environment = environment;
+		this.in = in;
+		this.out = out;
+		this.err = err;
+	}
+
+	public int run(String[] args) {
+		final boolean allowDefaultCredentials = args.length > 0 && "--default-creds".equals(args[0]);
+		final String[] remaining = allowDefaultCredentials
+			? Arrays.copyOfRange(args, 1, args.length)
+			: args;
+
+		final CredentialsResolution credentials;
+		try {
+			credentials = CredentialsResolver.resolve(environment, allowDefaultCredentials);
+		} catch (IllegalArgumentException e) {
+			err.println("Ошибка запуска: " + e.getMessage());
+			return 1;
+		}
+		credentials.warnings().forEach(warning -> err.println("Предупреждение: " + warning));
+
+		try (SessionFactoryProvider provider = new SessionFactoryProvider(credentials.overrides())) {
+			final UserService userService = new HibernateUserService(provider);
+			final CommandRegistry registry = createRegistry(userService, out);
+			final CommandDispatcher dispatcher = new CommandDispatcher(registry, err);
+
+			if (remaining.length == 0) {
+				final BufferedReader reader =
+					new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
+				return new Repl(reader, out, err, dispatcher).run();
+			}
+
+			return dispatcher.dispatch(remaining[0], Arrays.copyOfRange(remaining, 1, remaining.length));
+		}
+	}
+
+	static CommandRegistry createRegistry(UserService userService, PrintStream out) {
+		final CommandRegistry registry = new CommandRegistry();
+		registry.register("list", new ListUsersCommand(userService, out));
+		registry.register("find", new FindUserCommand(userService, out));
+		registry.register("create", new CreateUserCommand(userService, out));
+		registry.register("update", new UpdateUserCommand(userService, out));
+		registry.register("delete", new DeleteUserCommand(userService, out));
+		registry.register("help", new HelpCommand(registry, out));
+		return registry;
+	}
+}
